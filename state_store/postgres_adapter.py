@@ -39,6 +39,9 @@ SCHEMA_PATH = Path(__file__).resolve().parent.parent / "sql" / "001_schema.sql"
 _RETURNING = "claim_id, status, owner, version, payload, lease_expires_at"
 _TERMINAL = "('APPROVED','REJECTED','CLOSED')"
 
+'''
+$1 is the claim ID, $2 the agent, $3 the version the agent last saw, $4 the lease length in seconds
+'''
 _CLAIM_SQL = f"""
 UPDATE claims
    SET owner            = $2,

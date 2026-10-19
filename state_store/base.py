@@ -1,8 +1,8 @@
 """Backend-agnostic interface for the agent state store.
 
-Phase 2 adds RedisAdapter (WATCH/MULTI) and DynamoDBAdapter (conditional writes)
-behind this same interface, so the benchmark harness never touches a backend
-directly.
+Redis (WATCH/MULTI) and DynamoDB (conditional writes) adapters, used as speed
+reference points, go behind this same interface, so the benchmark harness never
+touches a backend directly.
 """
 from __future__ import annotations
 
