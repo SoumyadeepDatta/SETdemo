@@ -8,6 +8,7 @@ Each round resets the store, creates one claim at version 1 and fires all
 agents at it concurrently with claim_ticket(expected_version=1). A round with
 more than one OK is a double-claim and is reported (it should never happen).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from state_store import Outcome, PostgresAdapter  # noqa: E402
 
 DSN = os.environ.get(
-    "STATE_STORE_DSN", "postgresql://postgres:postgres@localhost:5432/state_store"
+    "STATE_STORE_DSN", "postgresql://postgres:postgres@localhost:5433/state_store"
 )
 LEVELS = ("repeatable_read", "read_committed")
 
@@ -38,8 +39,10 @@ async def run_level(isolation: str, rounds: int, agents: int) -> tuple[Counter, 
             await store.reset()
             await store.create_claim("HOT", {})
             results = await asyncio.gather(
-                *[store.claim_ticket("HOT", f"agent-{i}", expected_version=1)
-                  for i in range(agents)]
+                *[
+                    store.claim_ticket("HOT", f"agent-{i}", expected_version=1)
+                    for i in range(agents)
+                ]
             )
             counts = Counter(r.outcome for r in results)
             if counts[Outcome.OK] != 1:
@@ -54,8 +57,12 @@ async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--rounds", type=int, default=20)
     p.add_argument("--agents", type=int, default=100)
-    p.add_argument("--isolation", choices=LEVELS, action="append",
-                   help="repeat to pick several; default is all")
+    p.add_argument(
+        "--isolation",
+        choices=LEVELS,
+        action="append",
+        help="repeat to pick several; default is all",
+    )
     args = p.parse_args()
 
     print(f"{args.rounds} rounds of {args.agents} agents racing for one claim\n")
@@ -65,8 +72,10 @@ async def main() -> int:
     for level in args.isolation or LEVELS:
         t, dc = await run_level(level, args.rounds, args.agents)
         bad += dc
-        print(f"| {level} | {t[Outcome.OK]} | {t[Outcome.CONFLICT]} "
-              f"| {t[Outcome.ABORTED]} | {dc} |")
+        print(
+            f"| {level} | {t[Outcome.OK]} | {t[Outcome.CONFLICT]} "
+            f"| {t[Outcome.ABORTED]} | {dc} |"
+        )
     return 1 if bad else 0
 
 

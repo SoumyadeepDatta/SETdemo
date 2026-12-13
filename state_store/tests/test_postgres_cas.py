@@ -7,7 +7,7 @@ import pytest_asyncio
 from state_store import Outcome, PostgresAdapter
 
 DSN = os.environ.get(
-    "STATE_STORE_DSN", "postgresql://postgres:postgres@localhost:5432/state_store"
+    "STATE_STORE_DSN", "postgresql://postgres:postgres@localhost:5433/state_store"
 )
 
 

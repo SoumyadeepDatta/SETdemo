@@ -23,6 +23,7 @@ Keeping these apart lets the benchmark report CAS misses and engine-level aborts
 separately (the "abort rate" curve in the paper). Set isolation="read_committed"
 to compare: there the loser re-evaluates the WHERE clause and always sees a CONFLICT.
 """
+
 from __future__ import annotations
 
 import json
@@ -39,9 +40,9 @@ SCHEMA_PATH = Path(__file__).resolve().parent.parent / "sql" / "001_schema.sql"
 _RETURNING = "claim_id, status, owner, version, payload, lease_expires_at"
 _TERMINAL = "('APPROVED','REJECTED','CLOSED')"
 
-'''
+"""
 $1 is the claim ID, $2 the agent, $3 the version the agent last saw, $4 the lease length in seconds
-'''
+"""
 _CLAIM_SQL = f"""
 UPDATE claims
    SET owner            = $2,
@@ -148,7 +149,9 @@ class PostgresAdapter(StateStoreAdapter):
                 ON CONFLICT (claim_id) DO NOTHING
                 RETURNING {_RETURNING}
                 """,
-                claim_id, payload, actor,
+                claim_id,
+                payload,
+                actor,
             )
             if row is None:  # already existed
                 row = await conn.fetchrow(
@@ -179,8 +182,13 @@ class PostgresAdapter(StateStoreAdapter):
         """`release=True` clears owner and lease so the next agent in the
         pipeline (triage -> adjuster -> fraud) can claim the ticket."""
         return await self._cas(
-            _UPDATE_SQL, claim_id, agent_id, expected_version,
-            new_status, payload_patch or {}, release,
+            _UPDATE_SQL,
+            claim_id,
+            agent_id,
+            expected_version,
+            new_status,
+            payload_patch or {},
+            release,
         )
 
     async def _cas(self, sql: str, claim_id: str, *args: Any) -> CasResult:
@@ -213,7 +221,8 @@ class PostgresAdapter(StateStoreAdapter):
             rows = await conn.fetch(
                 f"SELECT {_RETURNING} FROM claims WHERE status = $1 "
                 "ORDER BY claim_id LIMIT $2",
-                status, limit,
+                status,
+                limit,
             )
         return [_to_claim(r) for r in rows]
 
@@ -245,6 +254,8 @@ class PostgresAdapter(StateStoreAdapter):
                 "  AND tx_from <= COALESCE($3::timestamptz, clock_timestamp()) "
                 "  AND COALESCE($3::timestamptz, clock_timestamp()) < tx_to "
                 "ORDER BY version DESC LIMIT 1",
-                claim_id, valid_at, recorded_at,
+                claim_id,
+                valid_at,
+                recorded_at,
             )
         return dict(row) if row else None
